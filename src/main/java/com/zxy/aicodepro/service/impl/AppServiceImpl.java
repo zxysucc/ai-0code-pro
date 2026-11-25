@@ -2,6 +2,8 @@ package com.zxy.aicodepro.service.impl;
 
 import cn.hutool.core.bean.BeanUtil;
 import cn.hutool.core.collection.CollUtil;
+import cn.hutool.core.io.FileUtil;
+import cn.hutool.core.util.RandomUtil;
 import cn.hutool.core.util.StrUtil;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
@@ -9,6 +11,7 @@ import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.zxy.aicodepro.ai.Ai0CodeGeneratorFacade;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.common.ErrorCode;
+import com.zxy.aicodepro.constant.AppConstant;
 import com.zxy.aicodepro.exception.ThrowUtils;
 import com.zxy.aicodepro.mapper.AppMapper;
 import com.zxy.aicodepro.model.dto.AppQueryRequest;
@@ -22,6 +25,7 @@ import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 
+import java.io.File;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -113,6 +117,40 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         Ai0CodeGenTypeEnum codeGenType = Ai0CodeGenTypeEnum.getValue(app.getCodeGenType());
         ThrowUtils.throwIf(codeGenType == null, ErrorCode.PARAMS_ERROR, "不支持的代码生成类型");
         return ai0CodeGeneratorFacade.generatorAndSaveCodeStream(codeGenType, userMsg, appId);
+    }
+
+    @Override
+    public String deployApp(Long appId, User loginUser) {
+        ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR);
+        ThrowUtils.throwIf(loginUser == null, ErrorCode.NOT_LOGIN_ERROR);
+        App app = getById(appId);
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR, "应用不存在");
+        ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限部署该应用");
+        String deployKey = app.getDeployKey();
+        if (StrUtil.isBlank(deployKey)) {
+            deployKey = RandomUtil.randomString(6);
+        }
+        String codeGenType = app.getCodeGenType();
+        String sourceDirName = codeGenType + "_" + app.getId();
+        String sourceDirPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/" + sourceDirName;
+        File file = new File(sourceDirPath);
+        if (!file.exists() || !file.isDirectory()) {
+            throw new RuntimeException("代码生成目录不存在");
+        }
+        String deployPath = AppConstant.CODE_OUTPUT_ROOT_DEPLOY + "/" + deployKey;
+        try {
+            FileUtil.copyContent(file, new File(deployPath), true);
+        } catch (Exception e) {
+            throw new RuntimeException("部署目录创建失败");
+        }
+        App updateApp = new App();
+        updateApp.setId(appId);
+        updateApp.setDeployKey(deployKey);
+        updateApp.setDeployedTime(java.time.LocalDateTime.now());
+
+        boolean result = updateById(app);
+        ThrowUtils.throwIf(!result, ErrorCode.SYSTEM_ERROR, "部署失败");
+        return String.format("%s/%s", AppConstant.CODE_DEPLOY_HOST, deployKey);
     }
 
     private AppVO toAppVO(App app) {

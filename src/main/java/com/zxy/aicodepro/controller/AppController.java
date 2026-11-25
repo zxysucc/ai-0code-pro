@@ -12,10 +12,7 @@ import com.zxy.aicodepro.common.ErrorCode;
 import com.zxy.aicodepro.common.ResultUtils;
 import com.zxy.aicodepro.exception.BusinessException;
 import com.zxy.aicodepro.exception.ThrowUtils;
-import com.zxy.aicodepro.model.dto.AppAddRequest;
-import com.zxy.aicodepro.model.dto.AppAdminUpdateRequest;
-import com.zxy.aicodepro.model.dto.AppQueryRequest;
-import com.zxy.aicodepro.model.dto.AppUpdateRequest;
+import com.zxy.aicodepro.model.dto.*;
 import com.zxy.aicodepro.model.entity.App;
 import com.zxy.aicodepro.model.entity.User;
 import com.zxy.aicodepro.model.vo.AppVO;
@@ -52,6 +49,18 @@ public class AppController {
 
     @Resource
     private UserService userService;
+
+
+    @PostMapping("/deploy")
+    public BaseResponse<String> deploy(@RequestBody AppDeployRequest appDeployRequest, HttpServletRequest request) {
+        ThrowUtils.throwIf(appDeployRequest == null || appDeployRequest.getAppId() == null, ErrorCode.PARAMS_ERROR);
+        User loginUser = userService.getLoginUser(request);
+        App app = appService.getById(appDeployRequest.getAppId());
+        ThrowUtils.throwIf(app == null, ErrorCode.NOT_FOUND_ERROR);
+        ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR);
+        String deploy = appService.deployApp(appDeployRequest.getAppId(), loginUser);
+        return ResultUtils.success(deploy);
+    }
 
     @GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
     public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId, @RequestParam String userMsg, HttpServletRequest request) {

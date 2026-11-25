@@ -4,13 +4,14 @@ import cn.hutool.core.io.FileUtil;
 import cn.hutool.core.util.IdUtil;
 import cn.hutool.core.util.StrUtil;
 import com.zxy.aicodepro.common.ErrorCode;
+import com.zxy.aicodepro.constant.AppConstant;
 import com.zxy.aicodepro.exception.ThrowUtils;
 import lombok.extern.slf4j.Slf4j;
 
 @Slf4j
 public abstract class CodeFileSaverTemplate<T> {
 
-    public static final String FILE_SAVER_ROOT_SAVER = System.getProperty("user.dir") + "/tmp/code_output";
+    public static final String FILE_SAVER_ROOT_SAVER = AppConstant.CODE_OUTPUT_ROOT_DIR;
 
 
     public void saveCode(T result, Long appId) {

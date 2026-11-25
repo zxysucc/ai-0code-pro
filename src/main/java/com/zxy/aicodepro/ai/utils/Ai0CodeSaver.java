@@ -6,12 +6,13 @@ import cn.hutool.core.util.StrUtil;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;
+import com.zxy.aicodepro.constant.AppConstant;
 import lombok.extern.slf4j.Slf4j;
 
 @Deprecated
 @Slf4j
 public class Ai0CodeSaver {
-    public static final String FILE_SAVER_ROOT_SAVER = System.getProperty("user.dir") + "/tmp/code_output";
+    public static final String FILE_SAVER_ROOT_SAVER = AppConstant.CODE_OUTPUT_ROOT_DIR;
 
     public static void saveHtmlCode(HtmlCodeResult result) {
         String path = buildUniqueDir(Ai0CodeGenTypeEnum.HTML.getType());

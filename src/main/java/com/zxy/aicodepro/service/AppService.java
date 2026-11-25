@@ -24,4 +24,6 @@ public interface AppService extends IService<App> {
     Page<AppVO> getAppVOPage(Page<App> appPage);
 
     Flux<String> chatToGenCode(Long appId, String userMsg, User loginUser);
+
+    String deployApp(Long appId, User loginUser);
 }
