@@ -17,15 +17,19 @@ import com.zxy.aicodepro.mapper.AppMapper;
 import com.zxy.aicodepro.model.dto.AppQueryRequest;
 import com.zxy.aicodepro.model.entity.App;
 import com.zxy.aicodepro.model.entity.User;
+import com.zxy.aicodepro.model.enums.ChatHistoryMessageTypeEnum;
 import com.zxy.aicodepro.model.vo.AppVO;
 import com.zxy.aicodepro.model.vo.UserVO;
 import com.zxy.aicodepro.service.AppService;
+import com.zxy.aicodepro.service.ChatHistoryService;
 import com.zxy.aicodepro.service.UserService;
 import jakarta.annotation.Resource;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
 
 import java.io.File;
+import java.io.Serializable;
 import java.util.Collections;
 import java.util.Map;
 import java.util.Set;
@@ -49,6 +53,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private Ai0CodeGeneratorFacade ai0CodeGeneratorFacade;
+
+    @Resource
+    private ChatHistoryService chatHistoryService;
 
     @Override
     public QueryWrapper getQueryWrapper(AppQueryRequest appQueryRequest) {
@@ -116,7 +123,45 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限访问");
         Ai0CodeGenTypeEnum codeGenType = Ai0CodeGenTypeEnum.getValue(app.getCodeGenType());
         ThrowUtils.throwIf(codeGenType == null, ErrorCode.PARAMS_ERROR, "不支持的代码生成类型");
-        return ai0CodeGeneratorFacade.generatorAndSaveCodeStream(codeGenType, userMsg, appId);
+        chatHistoryService.addChatMessage(
+                appId,
+                userMsg,
+                ChatHistoryMessageTypeEnum.USER.getValue(),
+                loginUser.getId()
+        );
+
+        StringBuilder aiResponseBuilder = new StringBuilder();
+        return ai0CodeGeneratorFacade.generatorAndSaveCodeStream(codeGenType, userMsg, appId)
+                .doOnNext(aiResponseBuilder::append)
+                .doOnComplete(() -> chatHistoryService.addChatMessage(
+                        appId,
+                        aiResponseBuilder.toString(),
+                        ChatHistoryMessageTypeEnum.AI.getValue(),
+                        loginUser.getId()
+                ));
+    }
+
+    @Override
+    @Transactional(rollbackFor = Exception.class)
+    public boolean removeById(Serializable id) {
+        if (id == null) {
+            return false;
+        }
+        long appId;
+        try {
+            appId = Long.parseLong(id.toString());
+        } catch (NumberFormatException e) {
+            return false;
+        }
+        if (appId <= 0) {
+            return false;
+        }
+        boolean appRemoved = super.removeById(id);
+        if (!appRemoved) {
+            return false;
+        }
+        chatHistoryService.deleteByAppId(appId);
+        return true;
     }
 
     @Override
