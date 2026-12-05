@@ -6,7 +6,9 @@ import lombok.Getter;
 @Getter
 public enum Ai0CodeGenTypeEnum {
     HTML("html", "HTML"),
-    MULTI_FILE("multi_file", "Multi File");
+    MULTI_FILE("multi_file", "Multi File"),
+    VUE_PROJECT("vue_project", "Vue 工程模式");
+
 
     private String type;
     private String text;

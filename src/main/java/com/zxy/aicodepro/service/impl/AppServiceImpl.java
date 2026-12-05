@@ -9,6 +9,7 @@ import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.zxy.aicodepro.ai.Ai0CodeGeneratorFacade;
+import com.zxy.aicodepro.ai.core.VueProjectBuilder;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.common.ErrorCode;
 import com.zxy.aicodepro.constant.AppConstant;
@@ -24,6 +25,7 @@ import com.zxy.aicodepro.service.AppService;
 import com.zxy.aicodepro.service.ChatHistoryService;
 import com.zxy.aicodepro.service.UserService;
 import jakarta.annotation.Resource;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import reactor.core.publisher.Flux;
@@ -41,6 +43,7 @@ import java.util.stream.Collectors;
  * @author zxy
  */
 @Service
+@Slf4j
 public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppService {
 
     private static final Set<String> SORT_FIELD_WHITELIST = Set.of(
@@ -56,6 +59,9 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
 
     @Resource
     private ChatHistoryService chatHistoryService;
+
+    @Resource
+    private VueProjectBuilder vueProjectBuilder;
 
     @Override
     public QueryWrapper getQueryWrapper(AppQueryRequest appQueryRequest) {
@@ -181,6 +187,19 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         File file = new File(sourceDirPath);
         if (!file.exists() || !file.isDirectory()) {
             throw new RuntimeException("代码生成目录不存在");
+        }
+        // 7. Vue 项目特殊处理：执行构建
+        Ai0CodeGenTypeEnum codeGenTypeEnum = Ai0CodeGenTypeEnum.getValue(codeGenType);
+        if (codeGenTypeEnum == Ai0CodeGenTypeEnum.VUE_PROJECT) {
+            // Vue 项目需要构建
+            boolean buildSuccess = vueProjectBuilder.buildProject(sourceDirPath);
+            ThrowUtils.throwIf(!buildSuccess, ErrorCode.SYSTEM_ERROR, "Vue 项目构建失败，请检查代码和依赖");
+            // 检查 dist 目录是否存在
+            File distDir = new File(sourceDirPath, "dist");
+            ThrowUtils.throwIf(!distDir.exists(), ErrorCode.SYSTEM_ERROR, "Vue 项目构建完成但未生成 dist 目录");
+            // 将 dist 目录作为部署源
+            file = distDir;
+            log.info("Vue 项目构建成功，将部署 dist 目录: {}", distDir.getAbsolutePath());
         }
         String deployPath = AppConstant.CODE_OUTPUT_ROOT_DEPLOY + "/" + deployKey;
         try {
