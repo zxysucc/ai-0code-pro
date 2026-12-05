@@ -16,10 +16,11 @@ import reactor.core.publisher.Flux;
 @Slf4j
 public class Ai0CodeGeneratorFacade {
 
-    @Resource
-    private AiAssistant aiAssistant;
 
+    @Resource
+    private Ai0CodeGeneratorFactory ai0CodeGeneratorFactory;
     public void generatorAndSaveCode(Ai0CodeGenTypeEnum type, String userMsg, Long appId) {
+        AiAssistant aiAssistant = ai0CodeGeneratorFactory.getAiCodeGeneratorService(appId);
         switch (type) {
             case HTML -> {
                 HtmlCodeResult htmlCodeResult = aiAssistant.generateHtmlCode(userMsg);
@@ -38,6 +39,7 @@ public class Ai0CodeGeneratorFacade {
     }
 
     public Flux<String> generatorAndSaveCodeStream(Ai0CodeGenTypeEnum type, String userMsg, Long appId) {
+        AiAssistant aiAssistant = ai0CodeGeneratorFactory.getAiCodeGeneratorService(appId);
         return switch (type) {
             case HTML -> processCodeStream(
                     aiAssistant.generateHtmlCodeStream(userMsg),
