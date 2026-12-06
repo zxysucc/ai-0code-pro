@@ -3,6 +3,7 @@ package com.zxy.aicodepro.service;
 import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.core.service.IService;
+import com.zxy.aicodepro.model.dto.AppAddRequest;
 import com.zxy.aicodepro.model.dto.AppQueryRequest;
 import com.zxy.aicodepro.model.entity.App;
 import com.zxy.aicodepro.model.entity.User;
@@ -23,7 +24,11 @@ public interface AppService extends IService<App> {
 
     Page<AppVO> getAppVOPage(Page<App> appPage);
 
+    Long createApp(AppAddRequest appAddRequest, User loginUser);
+
     Flux<String> chatToGenCode(Long appId, String userMsg, User loginUser);
 
     String deployApp(Long appId, User loginUser);
+
+    void generateAppScreenshotAsync(Long appId, String appUrl);
 }

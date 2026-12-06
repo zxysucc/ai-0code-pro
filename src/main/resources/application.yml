@@ -2,7 +2,7 @@ spring:
   profiles:
     active: local
   application:
-    name: zxy-aicode-pro=
+    name: zxy-aicode-pro
       # mysql
   datasource:
     driver-class-name: com.mysql.cj.jdbc.Driver
