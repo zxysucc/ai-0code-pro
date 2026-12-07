@@ -3,7 +3,7 @@ package com.zxy.aicodepro.common;
 public class ResultUtils {
 
     public static <T> BaseResponse<T> success(T data) {
-        return new BaseResponse<>(200, data, "ok");
+        return new BaseResponse<>(ErrorCode.SUCCESS.getCode(), data, ErrorCode.SUCCESS.getMsg());
     }
 
     public static <T> BaseResponse<T> error(ErrorCode code) {

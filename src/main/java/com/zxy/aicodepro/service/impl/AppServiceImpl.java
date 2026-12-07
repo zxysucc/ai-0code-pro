@@ -9,6 +9,7 @@ import com.mybatisflex.core.paginate.Page;
 import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.zxy.aicodepro.ai.Ai0CodeGeneratorFacade;
+import com.zxy.aicodepro.ai.service.AiCodeGenTypeRoutingService;
 import com.zxy.aicodepro.ai.core.VueProjectBuilder;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.common.ErrorCode;

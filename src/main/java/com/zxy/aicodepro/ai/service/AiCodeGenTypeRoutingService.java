@@ -1,4 +1,4 @@
-package com.zxy.aicodepro.service;
+package com.zxy.aicodepro.ai.service;
 
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import dev.langchain4j.service.SystemMessage;

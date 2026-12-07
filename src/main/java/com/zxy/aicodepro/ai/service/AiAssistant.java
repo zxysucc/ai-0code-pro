@@ -1,4 +1,4 @@
-package com.zxy.aicodepro.ai;
+package com.zxy.aicodepro.ai.service;
 
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;

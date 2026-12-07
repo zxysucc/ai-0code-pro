@@ -1,6 +1,6 @@
 <template>
   <div id="userRegisterPage">
-    <h2 class="title">鱼皮 AI 应用生成 - 用户注册</h2>
+    <h2 class="title">ZXY AI 应用生成 - 用户注册</h2>
     <div class="desc">不写一行代码，生成完整应用</div>
     <a-form :model="formState" name="basic" autocomplete="off" @finish="handleSubmit">
       <a-form-item name="userAccount" :rules="[{ required: true, message: '请输入账号' }]">
@@ -85,26 +85,30 @@ const handleSubmit = async (values: API.UserRegisterRequest) => {
 
 <style scoped>
 #userRegisterPage {
-  background: white;
+  background: rgba(255, 255, 255, 0.9);
   max-width: 720px;
-  padding: 24px;
-  margin: 24px auto;
+  padding: 40px;
+  margin: 56px auto;
+  border: 1px solid #f3d8e1;
+  border-radius: 20px;
+  box-shadow: 0 18px 50px rgba(196, 126, 151, 0.14);
 }
 
 .title {
   text-align: center;
   margin-bottom: 16px;
+  color: #765361;
 }
 
 .desc {
   text-align: center;
-  color: #bbb;
+  color: #a48792;
   margin-bottom: 16px;
 }
 
 .tips {
   margin-bottom: 16px;
-  color: #bbb;
+  color: #a48792;
   font-size: 13px;
   text-align: right;
 }

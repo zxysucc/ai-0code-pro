@@ -1,6 +1,6 @@
-package com.zxy.aicodepro.ai;
+package com.zxy.aicodepro.ai.factory;
 
-import com.zxy.aicodepro.service.AiCodeGenTypeRoutingService;
+import com.zxy.aicodepro.ai.service.AiCodeGenTypeRoutingService;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
 import jakarta.annotation.Resource;

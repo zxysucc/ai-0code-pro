@@ -65,17 +65,17 @@ public class AppController {
     }
 
     @GetMapping(value = "/chat/gen/code", produces = MediaType.TEXT_EVENT_STREAM_VALUE)
-    public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId, @RequestParam String userMsg, HttpServletRequest request) {
+    public Flux<ServerSentEvent<String>> chatToGenCode(@RequestParam Long appId, @RequestParam String message, HttpServletRequest request) {
         ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR);
-        ThrowUtils.throwIf(StrUtil.isBlank(userMsg), ErrorCode.PARAMS_ERROR, "用户消息不能为空");
+        ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "用户消息不能为空");
         User loginUser = userService.getLoginUser(request);
-        Flux<String> stringFlux = appService.chatToGenCode(appId, userMsg, loginUser);
+        Flux<String> stringFlux = appService.chatToGenCode(appId, message, loginUser);
         return stringFlux.map(chunk -> {
             Map<String,String> map = Map.of("d",chunk);
             String str = JSONUtil.toJsonStr(map);
             return ServerSentEvent.<String>builder().data(str).build();
         }).concatWith(Mono.just(
-                ServerSentEvent.<String>builder().event("end").data("").build()
+                ServerSentEvent.<String>builder().event("done").data("").build()
         ));
     }
 

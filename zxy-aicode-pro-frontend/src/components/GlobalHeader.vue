@@ -1,12 +1,12 @@
 <template>
   <a-layout-header class="header">
     <a-row :wrap="false">
-      <!-- 左侧：Logo和标题 -->
+      <!-- 左侧：品牌和标题 -->
       <a-col flex="200px">
         <RouterLink to="/">
           <div class="header-left">
-            <img class="logo" src="@/assets/logo.png" alt="Logo" />
-            <h1 class="site-title">鱼皮应用生成</h1>
+            <div class="brand-mark" aria-label="ZXY">ZXY</div>
+            <h1 class="site-title">ZXY 应用生成</h1>
           </div>
         </RouterLink>
       </a-col>
@@ -60,7 +60,7 @@ const router = useRouter()
 // 当前选中菜单
 const selectedKeys = ref<string[]>(['/'])
 // 监听路由变化，更新当前选中菜单
-router.afterEach((to, from, next) => {
+router.afterEach((to) => {
   selectedKeys.value = [to.path]
 })
 
@@ -81,11 +81,6 @@ const originItems = [
     key: '/admin/appManage',
     label: '应用管理',
     title: '应用管理',
-  },
-  {
-    key: 'others',
-    label: h('a', { href: 'https://www.codefather.cn', target: '_blank' }, '编程导航'),
-    title: '编程导航',
   },
 ]
 
@@ -133,8 +128,11 @@ const doLogout = async () => {
 
 <style scoped>
 .header {
-  background: #fff;
+  background: rgba(255, 250, 252, 0.9);
   padding: 0 24px;
+  border-bottom: 1px solid rgba(229, 180, 198, 0.5);
+  box-shadow: 0 8px 24px rgba(196, 126, 151, 0.08);
+  backdrop-filter: blur(16px);
 }
 
 .header-left {
@@ -143,15 +141,25 @@ const doLogout = async () => {
   gap: 12px;
 }
 
-.logo {
-  height: 48px;
-  width: 48px;
+.brand-mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  color: #fff;
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  background: linear-gradient(135deg, #dc9bb2, #bd9acb);
+  border-radius: 14px;
+  box-shadow: 0 8px 20px rgba(193, 126, 151, 0.2);
 }
 
 .site-title {
   margin: 0;
   font-size: 18px;
-  color: #1890ff;
+  color: #765361;
 }
 
 .ant-menu-horizontal {

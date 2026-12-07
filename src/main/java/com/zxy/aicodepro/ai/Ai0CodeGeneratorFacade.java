@@ -1,9 +1,9 @@
 package com.zxy.aicodepro.ai;
 
-import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.zxy.aicodepro.ai.core.VueProjectBuilder;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
+import com.zxy.aicodepro.ai.factory.Ai0CodeGeneratorFactory;
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;
 import com.zxy.aicodepro.ai.model.message.AiResponseMessage;
@@ -11,6 +11,7 @@ import com.zxy.aicodepro.ai.model.message.ToolExecutedMessage;
 import com.zxy.aicodepro.ai.model.message.ToolRequestMessage;
 import com.zxy.aicodepro.ai.parser.CodeParserExecutor;
 import com.zxy.aicodepro.ai.saver.CodeFileSaverExecutor;
+import com.zxy.aicodepro.ai.service.AiAssistant;
 import com.zxy.aicodepro.common.ErrorCode;
 import com.zxy.aicodepro.constant.AppConstant;
 import com.zxy.aicodepro.exception.BusinessException;

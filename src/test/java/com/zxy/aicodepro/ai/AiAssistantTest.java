@@ -2,12 +2,12 @@ package com.zxy.aicodepro.ai;
 
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;
+import com.zxy.aicodepro.ai.service.AiAssistant;
 import jakarta.annotation.Resource;
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;
 
-import static org.junit.jupiter.api.Assertions.*;
 @SpringBootTest
 class AiAssistantTest {
 

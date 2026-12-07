@@ -4,7 +4,7 @@ import lombok.Getter;
 
 @Getter
 public enum ErrorCode {
-    SUCCESS(200, "ok"),
+    SUCCESS(0, "ok"),
     PARAMS_ERROR(40000, "参数错误"),
     NOT_LOGIN_ERROR(40100, "未登录"),
     NO_AUTH_ERROR(40101, "无权限"),

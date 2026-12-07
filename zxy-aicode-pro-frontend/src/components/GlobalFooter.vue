@@ -1,16 +1,7 @@
 <template>
   <a-layout-footer class="footer">
     <div class="footer-content">
-      <p class="copyright">
-        <a
-          href="https://www.codefather.cn"
-          target="_blank"
-          rel="noopener noreferrer"
-          class="author-link"
-        >
-          编程导航原创项目 by 程序员鱼皮
-        </a>
-      </p>
+      <p class="copyright">ZXY AI 应用生成平台</p>
     </div>
   </a-layout-footer>
 </template>
@@ -21,17 +12,17 @@
 
 <style scoped>
 .footer {
-  background: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 248, 251, 0.82);
   backdrop-filter: blur(10px);
   text-align: center;
   padding: 20px;
   margin-top: 40px;
-  border-top: 1px solid rgba(102, 126, 234, 0.1);
+  border-top: 1px solid rgba(229, 180, 198, 0.45);
 }
 
 .copyright {
   margin: 0;
-  color: #666;
+  color: #967b86;
   font-size: 14px;
 }
 </style>

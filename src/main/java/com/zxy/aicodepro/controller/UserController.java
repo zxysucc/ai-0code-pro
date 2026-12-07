@@ -61,8 +61,7 @@ public class UserController {
         return ResultUtils.success(loginUserVO);
     }
 
-    @PostMapping("/get/login")
-    @AuthCheck(role = ADMIN)
+    @GetMapping("/get/login")
     public BaseResponse<LoginUserVO> getUserLoginInfo(HttpServletRequest request) {
         LoginUserVO loginUserVO = userService.getUserLoginInfo(request);
         return ResultUtils.success(loginUserVO);

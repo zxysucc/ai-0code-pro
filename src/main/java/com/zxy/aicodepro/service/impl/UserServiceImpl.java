@@ -89,15 +89,8 @@ public class UserServiceImpl extends ServiceImpl<UserMapper, User> implements Us
     public boolean userLogout(HttpServletRequest request) {
         User user = (User) request.getSession().getAttribute(USER_LOGIN);
         ThrowUtils.throwIf(user == null, new BusinessException(ErrorCode.NOT_LOGIN_ERROR));
-        User userInDb = this.mapper.selectOneById(user.getId());
-        ThrowUtils.throwIf(userInDb == null, new BusinessException(ErrorCode.NOT_LOGIN_ERROR));
-        if(user.getId().equals(userInDb.getId())) {
-            request.getSession().removeAttribute(USER_LOGIN);
-            userInDb.setIsDelete(1);
-            this.mapper.update(userInDb);
-            return true;
-        }
-        return false;
+        request.getSession().removeAttribute(USER_LOGIN);
+        return true;
     }
 
     @Override

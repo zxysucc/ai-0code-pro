@@ -9,7 +9,10 @@ spring:
     url: jdbc:mysql://localhost:3306/zxy_aicode
     username: root
     password: "12345678"
-
+  http:
+    clients:
+      imperative:
+        factory: jdk
   # redis
   data:
     redis:

@@ -1,7 +1,8 @@
-package com.zxy.aicodepro.ai;
+package com.zxy.aicodepro.ai.factory;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
+import com.zxy.aicodepro.ai.service.AiAssistant;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.ai.tools.FileWriteTool;
 import com.zxy.aicodepro.common.ErrorCode;

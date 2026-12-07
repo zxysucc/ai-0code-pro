@@ -1,7 +1,7 @@
 package com.zxy.aicodepro.ai;
 
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
-import com.zxy.aicodepro.service.AiCodeGenTypeRoutingService;
+import com.zxy.aicodepro.ai.service.AiCodeGenTypeRoutingService;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.junit.jupiter.api.Test;
