@@ -2,9 +2,9 @@ package com.zxy.aicodepro.ai.factory;
 
 import com.github.benmanes.caffeine.cache.Cache;
 import com.github.benmanes.caffeine.cache.Caffeine;
-import com.zxy.aicodepro.ai.service.AiAssistant;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
-import com.zxy.aicodepro.ai.tools.FileWriteTool;
+import com.zxy.aicodepro.ai.service.AiAssistant;
+import com.zxy.aicodepro.ai.tools.ToolManager;
 import com.zxy.aicodepro.common.ErrorCode;
 import com.zxy.aicodepro.exception.BusinessException;
 import com.zxy.aicodepro.service.ChatHistoryService;
@@ -14,6 +14,7 @@ import dev.langchain4j.memory.chat.MessageWindowChatMemory;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.model.chat.StreamingChatModel;
 import dev.langchain4j.service.AiServices;
+import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.annotation.Bean;
@@ -39,6 +40,9 @@ public class Ai0CodeGeneratorFactory {
 
     @Resource
     private ChatHistoryService chatHistoryService;
+
+    @Resource
+    private ToolManager toolManager;
 
     /**
      * 默认提供一个 Bean
@@ -95,7 +99,8 @@ public class Ai0CodeGeneratorFactory {
             case VUE_PROJECT -> AiServices.builder(AiAssistant.class)
                     .streamingChatModel(reasoningStreamingChatModel)
                     .chatMemoryProvider(memoryId -> chatMemory)
-                    .tools(new FileWriteTool())
+                    .tools(toolManager.getAllTools())
+                    .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
                     .hallucinatedToolNameStrategy(toolExecutionRequest -> ToolExecutionResultMessage.from(
                             toolExecutionRequest, "Error: there is no tool called " + toolExecutionRequest.name()
                     ))

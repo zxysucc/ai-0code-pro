@@ -1,21 +1,20 @@
 package com.zxy.aicodepro.ai;
 
+import cn.hutool.json.JSONObject;
 import cn.hutool.json.JSONUtil;
 import com.zxy.aicodepro.ai.core.VueProjectBuilder;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.ai.factory.Ai0CodeGeneratorFactory;
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;
-import com.zxy.aicodepro.ai.model.message.AiResponseMessage;
-import com.zxy.aicodepro.ai.model.message.ToolExecutedMessage;
-import com.zxy.aicodepro.ai.model.message.ToolRequestMessage;
 import com.zxy.aicodepro.ai.parser.CodeParserExecutor;
 import com.zxy.aicodepro.ai.saver.CodeFileSaverExecutor;
 import com.zxy.aicodepro.ai.service.AiAssistant;
+import com.zxy.aicodepro.ai.tools.BaseTool;
+import com.zxy.aicodepro.ai.tools.ToolManager;
 import com.zxy.aicodepro.common.ErrorCode;
 import com.zxy.aicodepro.constant.AppConstant;
 import com.zxy.aicodepro.exception.BusinessException;
-import dev.langchain4j.agent.tool.ToolExecutionRequest;
 import dev.langchain4j.service.TokenStream;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -36,6 +35,9 @@ public class Ai0CodeGeneratorFacade {
 
     @Resource
     private VueProjectBuilder vueProjectBuilder;
+
+    @Resource
+    private ToolManager toolManager;
 
 
 
@@ -81,30 +83,20 @@ public class Ai0CodeGeneratorFacade {
                 // 2. 创建 Sink 桥梁
                 Sinks.Many<String> sink = Sinks.many().unicast().onBackpressureBuffer();
 
-                // 3. 挂载回调，把事件转成自定义的 JSON 消息塞进 Sink
+                // 3. 挂载回调，把普通文本和工具执行结果塞进 Sink
                 tokenStream
                         .onPartialResponse(token -> {
-                            // 纯文本
-//                            log.info("收到文本片段: {}", token);
-                            String json = JSONUtil.toJsonStr(new AiResponseMessage(token));
-                            sink.tryEmitNext(json);
+                            sink.tryEmitNext(token);
                         })
                         .onPartialToolCall(partial -> {
                             String toolId = partial.id();
-                            // 和旧代码一样，只有第一次见到这个工具 ID 才提示
-                            if (toolId != null && !seenToolIds.contains(toolId)) {
-                                seenToolIds.add(toolId);
-                                log.info("准备调用工具: {}, 参数快照: {}", partial.name(), partial.partialArguments());
-                                // 因为 partial.arguments() 是残缺的，为了防止前端 JSON 解析报错
-                                // 我们可以像旧代码一样，只发工具名，或者构建一个参数为空的请求
-                                ToolExecutionRequest request = ToolExecutionRequest.builder()
-                                        .id(toolId)
-                                        .name(partial.name())
-                                        .arguments("工具调用") // 留空，确保前端 JSON 解析不报错
-                                        .build();
-
-                                String json = JSONUtil.toJsonStr(new ToolRequestMessage(request));
-                                sink.tryEmitNext(json);
+                            String toolName = partial.name();
+                            if (toolId != null && toolName != null && seenToolIds.add(toolId)) {
+                                log.info("准备调用工具: {}, 参数快照: {}", toolName, partial.partialArguments());
+                                BaseTool tool = toolManager.getTool(toolName);
+                                if (tool != null) {
+                                    sink.tryEmitNext(tool.generateToolRequestResponse());
+                                }
                             }
                         })
                         .onToolExecuted(execution -> {
@@ -112,9 +104,15 @@ public class Ai0CodeGeneratorFacade {
                                     execution.request().name(),
                                     execution.request().arguments(),
                                     execution.result());
-                            // 工具执行完毕
-                            String json = JSONUtil.toJsonStr(new ToolExecutedMessage(execution));
-                            sink.tryEmitNext(json);
+                            String toolName = execution.request().name();
+                            BaseTool tool = toolManager.getTool(toolName);
+                            if (tool != null) {
+                                JSONObject arguments = JSONUtil.parseObj(execution.request().arguments());
+                                String result = tool.generateToolExecutedResult(arguments);
+                                if (result != null && !result.isBlank()) {
+                                    sink.tryEmitNext("\n\n" + result + "\n\n");
+                                }
+                            }
                         })
                         .onCompleteResponse(response -> {
                             // 1. 通知前端结束
@@ -132,8 +130,8 @@ public class Ai0CodeGeneratorFacade {
                         })
                         .start(); // 启动
 
-                // 4. 把 Sink 变成 Flux，交给原有的处理流
-                yield processCodeStream(sink.asFlux(), Ai0CodeGenTypeEnum.VUE_PROJECT, appId);
+                // Vue 项目已经由工具写入文件，不需要再经过代码解析器
+                yield sink.asFlux();
             }
             default -> {
                 log.error("Unknown code generation type: {}", type);
