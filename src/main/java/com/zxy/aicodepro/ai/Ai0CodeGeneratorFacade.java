@@ -62,6 +62,15 @@ public class Ai0CodeGeneratorFacade {
     }
 
     public Flux<String> generatorAndSaveCodeStream(Ai0CodeGenTypeEnum type, String userMsg, Long appId) {
+        return generatorAndSaveCodeStream(type, userMsg, appId, true);
+    }
+
+    public Flux<String> generatorAndSaveCodeStream(
+            Ai0CodeGenTypeEnum type,
+            String userMsg,
+            Long appId,
+            boolean buildVueOnComplete
+    ) {
         AiAssistant aiAssistant = ai0CodeGeneratorFactory.getAiCodeGeneratorService(appId, type);
         return switch (type) {
             case HTML -> processCodeStream(
@@ -117,12 +126,11 @@ public class Ai0CodeGeneratorFacade {
                         .onCompleteResponse(response -> {
                             // 1. 通知前端结束
                             sink.tryEmitComplete();
-                            String projectPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/vue_project_" + appId;
-
-                            // 调用你的 Builder
-                            vueProjectBuilder.buildProjectAsync(projectPath);
-
-                            log.info("流式输出结束，已强行触发项目构建: {}", projectPath);
+                            if (buildVueOnComplete) {
+                                String projectPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/vue_project_" + appId;
+                                vueProjectBuilder.buildProjectAsync(projectPath);
+                                log.info("流式输出结束，已触发项目构建: {}", projectPath);
+                            }
                         })
                         .onError(error -> {
                             log.error("Vue 生成失败", error);
