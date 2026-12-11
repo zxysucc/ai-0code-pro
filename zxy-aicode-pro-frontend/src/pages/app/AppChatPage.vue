@@ -517,6 +517,8 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
         }
       } catch (error) {
         console.error('解析消息失败:', error)
+        streamCompleted = true
+        eventSource?.close()
         handleError(error, aiMessageIndex)
       }
     }
@@ -529,11 +531,8 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
       isGenerating.value = false
       eventSource?.close()
 
-      // 延迟更新预览，确保后端已完成处理
-      setTimeout(async () => {
-        await fetchAppInfo()
-        updatePreview()
-      }, 1000)
+      messages.value[aiMessageIndex].loading = false
+      updatePreview()
     })
 
     // 处理business-error事件（后端限流等错误）
@@ -555,6 +554,8 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
         eventSource?.close()
       } catch (parseError) {
         console.error('解析错误事件失败:', parseError, '原始数据:', event.data)
+        streamCompleted = true
+        eventSource?.close()
         handleError(new Error('服务器返回错误'), aiMessageIndex)
       }
     })
@@ -562,19 +563,9 @@ const generateCode = async (userMessage: string, aiMessageIndex: number) => {
     // 处理错误
     eventSource.onerror = function () {
       if (streamCompleted || !isGenerating.value) return
-      // 检查是否是正常的连接关闭
-      if (eventSource?.readyState === EventSource.CONNECTING) {
-        streamCompleted = true
-        isGenerating.value = false
-        eventSource?.close()
-
-        setTimeout(async () => {
-          await fetchAppInfo()
-          updatePreview()
-        }, 1000)
-      } else {
-        handleError(new Error('SSE连接错误'), aiMessageIndex)
-      }
+      streamCompleted = true
+      eventSource?.close()
+      handleError(new Error('SSE连接错误'), aiMessageIndex)
     }
   } catch (error) {
     console.error('创建 EventSource 失败：', error)
@@ -596,7 +587,7 @@ const updatePreview = () => {
   if (appId.value) {
     const codeGenType = appInfo.value?.codeGenType || CodeGenTypeEnum.HTML
     const newPreviewUrl = getStaticPreviewUrl(codeGenType, appId.value)
-    previewUrl.value = newPreviewUrl
+    previewUrl.value = newPreviewUrl + "?v=" + Date.now()
     previewReady.value = true
   }
 }

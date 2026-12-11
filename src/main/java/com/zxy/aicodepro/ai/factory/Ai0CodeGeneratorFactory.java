@@ -17,7 +17,10 @@ import dev.langchain4j.service.AiServices;
 import dev.langchain4j.service.tool.ToolArgumentsErrorHandler;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
+import com.zxy.aicodepro.ai.guardrail.PromptGuardrail;
 import org.springframework.context.annotation.Configuration;
 
 import java.time.Duration;
@@ -26,14 +29,18 @@ import java.time.Duration;
 @Slf4j
 public class Ai0CodeGeneratorFactory {
 
-    @Resource
+    @Resource(name = "openAiChatModel")
     private ChatModel chatModel;
 
-    @Resource
-    private StreamingChatModel openAiStreamingChatModel;
+    private final ObjectProvider<StreamingChatModel> codeStreamingChatModels;
+    private final ObjectProvider<StreamingChatModel> reasoningStreamingChatModels;
 
-    @Resource
-    private StreamingChatModel reasoningStreamingChatModel;
+    public Ai0CodeGeneratorFactory(
+            @Qualifier("codeStreamingChatModel") ObjectProvider<StreamingChatModel> codeStreamingChatModels,
+            @Qualifier("reasoningStreamingChatModel") ObjectProvider<StreamingChatModel> reasoningStreamingChatModels) {
+        this.codeStreamingChatModels = codeStreamingChatModels;
+        this.reasoningStreamingChatModels = reasoningStreamingChatModels;
+    }
 
     @Resource
     private RedisChatMemoryStore redisChatMemoryStore;
@@ -97,7 +104,9 @@ public class Ai0CodeGeneratorFactory {
         return switch (codeGenType) {
             // Vue 项目生成使用推理模型
             case VUE_PROJECT -> AiServices.builder(AiAssistant.class)
-                    .streamingChatModel(reasoningStreamingChatModel)
+                    .streamingChatModel(reasoningStreamingChatModels.getObject())
+                    .inputGuardrails(new PromptGuardrail())
+                    .maxToolCallingRoundTrips(30)
                     .chatMemoryProvider(memoryId -> chatMemory)
                     .tools(toolManager.getAllTools())
                     .toolArgumentsErrorHandler(ToolArgumentsErrorHandler.sendExceptionMessageToLlm())
@@ -108,7 +117,8 @@ public class Ai0CodeGeneratorFactory {
             // HTML 和多文件生成使用默认模型
             case HTML, MULTI_FILE -> AiServices.builder(AiAssistant.class)
                     .chatModel(chatModel)
-                    .streamingChatModel(openAiStreamingChatModel)
+                    .streamingChatModel(codeStreamingChatModels.getObject())
+                    .inputGuardrails(new PromptGuardrail())
                     .chatMemory(chatMemory)
                     .build();
             default -> throw new BusinessException(ErrorCode.SYSTEM_ERROR,

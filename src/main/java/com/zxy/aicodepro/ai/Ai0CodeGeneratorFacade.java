@@ -21,6 +21,8 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import reactor.core.publisher.Flux;
 import reactor.core.publisher.Sinks;
+import reactor.core.publisher.Mono;
+import reactor.core.scheduler.Schedulers;
 
 import java.util.HashSet;
 import java.util.Set;
@@ -123,15 +125,7 @@ public class Ai0CodeGeneratorFacade {
                                 }
                             }
                         })
-                        .onCompleteResponse(response -> {
-                            // 1. 通知前端结束
-                            sink.tryEmitComplete();
-                            if (buildVueOnComplete) {
-                                String projectPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/vue_project_" + appId;
-                                vueProjectBuilder.buildProjectAsync(projectPath);
-                                log.info("流式输出结束，已触发项目构建: {}", projectPath);
-                            }
-                        })
+                        .onCompleteResponse(response -> sink.tryEmitComplete())
                         .onError(error -> {
                             log.error("Vue 生成失败", error);
                             sink.tryEmitError(error);
@@ -139,7 +133,16 @@ public class Ai0CodeGeneratorFacade {
                         .start(); // 启动
 
                 // Vue 项目已经由工具写入文件，不需要再经过代码解析器
-                yield sink.asFlux();
+                if (!buildVueOnComplete) {
+                    yield sink.asFlux();
+                }
+                String projectPath = AppConstant.CODE_OUTPUT_ROOT_DIR + "/vue_project_" + appId;
+                Mono<String> build = Mono.<String>fromRunnable(() -> {
+                    if (!vueProjectBuilder.buildProject(projectPath)) {
+                        throw new BusinessException(ErrorCode.OPERATION_ERROR, "Vue 项目构建失败");
+                    }
+                }).subscribeOn(Schedulers.boundedElastic());
+                yield sink.asFlux().concatWith(build);
             }
             default -> {
                 log.error("Unknown code generation type: {}", type);
@@ -158,22 +161,10 @@ public class Ai0CodeGeneratorFacade {
      */
     private Flux<String> processCodeStream(Flux<String> codeStream, Ai0CodeGenTypeEnum codeGenType, Long appId) {
         StringBuilder codeBuilder = new StringBuilder();
-        // 实时收集代码片段
-        return codeStream.doOnNext(codeBuilder::append).doOnComplete(() -> {
-            // 流式返回完成后保存代码
-            try {
-                log.info("Saving code... {}", codeBuilder.toString());
-                String completeCode = codeBuilder.toString();
-                log.info("completeCode: {}", completeCode);
-                // 使用执行器解析代码
-                Object parsedResult = CodeParserExecutor.executeParser(completeCode, codeGenType);
-                log.info("parsedResult: {}", parsedResult);
-                // 使用执行器保存代码
-                CodeFileSaverExecutor.executorSave(parsedResult, codeGenType, appId);
-            } catch (Exception e) {
-                log.error("保存失败: {}", e.getMessage());
-            }
-        });
+        return codeStream.doOnNext(codeBuilder::append).concatWith(Mono.<String>fromRunnable(() -> {
+            Object result = CodeParserExecutor.executeParser(codeBuilder.toString(), codeGenType);
+            CodeFileSaverExecutor.executorSave(result, codeGenType, appId);
+        }));
     }
 
 

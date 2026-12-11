@@ -9,6 +9,9 @@ spring:
     url: jdbc:mysql://localhost:3306/zxy_aicode
     username: root
     password: "12345678"
+  mvc:
+    async:
+      request-timeout: 15m
   http:
     clients:
       imperative:

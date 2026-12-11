@@ -3,8 +3,8 @@ package com.zxy.aicodepro.ai.factory;
 import com.zxy.aicodepro.ai.service.AiCodeGenTypeRoutingService;
 import dev.langchain4j.model.chat.ChatModel;
 import dev.langchain4j.service.AiServices;
-import jakarta.annotation.Resource;
-import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
@@ -12,20 +12,27 @@ import org.springframework.context.annotation.Configuration;
  * AI代码生成类型路由服务工厂
  *
  */
-@Slf4j
 @Configuration
 public class AiCodeGenTypeRoutingServiceFactory {
 
-    @Resource
-    private ChatModel chatModel;
+    private final ObjectProvider<ChatModel> routingChatModels;
+
+    public AiCodeGenTypeRoutingServiceFactory(
+            @Qualifier("routingChatModel") ObjectProvider<ChatModel> routingChatModels) {
+        this.routingChatModels = routingChatModels;
+    }
 
     /**
      * 创建AI代码生成类型路由服务实例
      */
     @Bean
     public AiCodeGenTypeRoutingService aiCodeGenTypeRoutingService() {
+        return prompt -> createRoutingService().routeCodeGenType(prompt);
+    }
+
+    private AiCodeGenTypeRoutingService createRoutingService() {
         return AiServices.builder(AiCodeGenTypeRoutingService.class)
-                .chatModel(chatModel)
+                .chatModel(routingChatModels.getObject())
                 .build();
     }
 }

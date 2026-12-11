@@ -10,6 +10,7 @@ import com.mybatisflex.core.query.QueryWrapper;
 import com.mybatisflex.spring.service.impl.ServiceImpl;
 import com.zxy.aicodepro.ai.Ai0CodeGeneratorFacade;
 import com.zxy.aicodepro.ai.service.AiCodeGenTypeRoutingService;
+import com.zxy.aicodepro.ai.guardrail.PromptGuardrail;
 import com.zxy.aicodepro.ai.core.VueProjectBuilder;
 import com.zxy.aicodepro.ai.enums.Ai0CodeGenTypeEnum;
 import com.zxy.aicodepro.common.ErrorCode;
@@ -138,6 +139,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         // 应用名称暂时为 initPrompt 前 12 位
         app.setAppName(initPrompt.substring(0, Math.min(initPrompt.length(), 12)));
         // 使用 AI 智能选择代码生成类型
+        PromptGuardrail.check(initPrompt);
         Ai0CodeGenTypeEnum selectedCodeGenType = aiCodeGenTypeRoutingService.routeCodeGenType(initPrompt);
         app.setCodeGenType(selectedCodeGenType.getType());
         // 插入数据库
@@ -158,6 +160,7 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
         ThrowUtils.throwIf(!app.getUserId().equals(loginUser.getId()), ErrorCode.NO_AUTH_ERROR, "无权限访问");
         Ai0CodeGenTypeEnum codeGenType = Ai0CodeGenTypeEnum.getValue(app.getCodeGenType());
         ThrowUtils.throwIf(codeGenType == null, ErrorCode.PARAMS_ERROR, "不支持的代码生成类型");
+        PromptGuardrail.check(userMsg);
         chatHistoryService.addChatMessage(
                 appId,
                 userMsg,

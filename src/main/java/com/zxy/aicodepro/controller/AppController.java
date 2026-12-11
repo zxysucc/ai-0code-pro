@@ -18,6 +18,9 @@ import com.zxy.aicodepro.model.entity.App;
 import com.zxy.aicodepro.model.entity.User;
 import com.zxy.aicodepro.model.vo.AppVO;
 import com.zxy.aicodepro.service.AppService;
+import com.zxy.aicodepro.service.ChatRateLimiter;
+import com.zxy.aicodepro.service.GoodAppPageCache;
+import lombok.extern.slf4j.Slf4j;
 import com.zxy.aicodepro.service.ProjectDownloadService;
 import com.zxy.aicodepro.service.UserService;
 import jakarta.annotation.Resource;
@@ -35,6 +38,7 @@ import java.util.Map;
 
 import static com.zxy.aicodepro.constant.UserConstant.ADMIN;
 
+@Slf4j
 @RestController
 @RequestMapping("/app")
 public class AppController {
@@ -51,6 +55,12 @@ public class AppController {
 
     @Resource
     private ProjectDownloadService projectDownloadService;
+
+    @Resource
+    private ChatRateLimiter chatRateLimiter;
+
+    @Resource
+    private GoodAppPageCache goodAppPageCache;
 
 
     @PostMapping("/deploy")
@@ -69,14 +79,27 @@ public class AppController {
         ThrowUtils.throwIf(appId == null || appId <= 0, ErrorCode.PARAMS_ERROR);
         ThrowUtils.throwIf(StrUtil.isBlank(message), ErrorCode.PARAMS_ERROR, "用户消息不能为空");
         User loginUser = userService.getLoginUser(request);
-        Flux<String> stringFlux = appService.chatToGenCode(appId, message, loginUser);
-        return stringFlux.map(chunk -> {
+        return Flux.defer(() -> {
+            chatRateLimiter.acquire(loginUser.getId());
+            return appService.chatToGenCode(appId, message, loginUser);
+        }).map(chunk -> {
             Map<String,String> map = Map.of("d",chunk);
             String str = JSONUtil.toJsonStr(map);
             return ServerSentEvent.<String>builder().data(str).build();
         }).concatWith(Mono.just(
                 ServerSentEvent.<String>builder().event("done").data("").build()
-        ));
+        )).onErrorResume(error -> {
+            String errorMessage = "生成失败，请稍后再试";
+            if (error instanceof BusinessException businessException) {
+                errorMessage = businessException.getMessage();
+            } else {
+                log.warn("代码生成失败，应用 ID: {}", appId, error);
+            }
+            return Mono.just(ServerSentEvent.<String>builder()
+                    .event("business-error")
+                    .data(JSONUtil.toJsonStr(Map.of("message", errorMessage)))
+                    .build());
+        });
     }
 
 
@@ -151,11 +174,14 @@ public class AppController {
     public BaseResponse<Page<AppVO>> listGoodAppVOByPage(@RequestBody AppQueryRequest appQueryRequest) {
         validatePageRequest(appQueryRequest, true);
         appQueryRequest.setPriority(GOOD_APP_PRIORITY);
-        Page<App> appPage = appService.page(
-                Page.of(appQueryRequest.getPageNum(), appQueryRequest.getPageSize()),
-                appService.getQueryWrapper(appQueryRequest)
-        );
-        return ResultUtils.success(appService.getAppVOPage(appPage));
+        Page<AppVO> page = goodAppPageCache.get(appQueryRequest, () -> {
+            Page<App> appPage = appService.page(
+                    Page.of(appQueryRequest.getPageNum(), appQueryRequest.getPageSize()),
+                    appService.getQueryWrapper(appQueryRequest)
+            );
+            return appService.getAppVOPage(appPage);
+        });
+        return ResultUtils.success(page);
     }
 
     @PostMapping("/admin/delete")

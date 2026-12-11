@@ -4,6 +4,7 @@ import com.zxy.aicodepro.constant.AppConstant;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
+import org.springframework.http.CacheControl;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -54,6 +55,7 @@ public class StaticResourceController {
             // 返回文件资源
             Resource resource = new FileSystemResource(file);
             return ResponseEntity.ok()
+                    .cacheControl(CacheControl.noCache())
                     .header("Content-Type", getContentTypeWithCharset(filePath))
                     .body(resource);
         } catch (Exception e) {

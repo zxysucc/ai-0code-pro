@@ -1,6 +1,8 @@
 package com.zxy.aicodepro.ai.service;
 
 import com.zxy.aicodepro.ai.model.HtmlCodeResult;
+import com.zxy.aicodepro.ai.guardrail.GeneratedCodeGuardrail;
+import dev.langchain4j.service.guardrail.OutputGuardrails;
 import com.zxy.aicodepro.ai.model.MultiFileCodeResult;
 import dev.langchain4j.service.MemoryId;
 import dev.langchain4j.service.SystemMessage;
@@ -17,9 +19,11 @@ public interface AiAssistant {
 
 
     @SystemMessage(fromResource = "prompt/codegen-html-system-prompt.txt")
+    @OutputGuardrails(value = GeneratedCodeGuardrail.Html.class, maxRetries = 2)
     Flux<String> generateHtmlCodeStream(String prompt);
 
     @SystemMessage(fromResource = "prompt/codegen-multi-file-system-prompt.txt")
+    @OutputGuardrails(value = GeneratedCodeGuardrail.MultiFile.class, maxRetries = 2)
     Flux<String> generateMultiFileCodeStream(String prompt);
 
     /**
