@@ -6,6 +6,8 @@ import com.zxy.aicodepro.langgraph4j.model.ImageCollectionPlan;
 import com.zxy.aicodepro.langgraph4j.model.ImageResource;
 import com.zxy.aicodepro.langgraph4j.state.WorkflowContext;
 import com.zxy.aicodepro.langgraph4j.tools.ImageSearchTool;
+import com.zxy.aicodepro.langgraph4j.tools.LogoGeneratorTool;
+import com.zxy.aicodepro.langgraph4j.tools.MermaidDiagramTool;
 import com.zxy.aicodepro.langgraph4j.tools.UndrawIllustrationTool;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -31,6 +33,10 @@ public class ImageCollectorNode {
     private final ImageSearchTool imageSearchTool;
 
     private final UndrawIllustrationTool undrawIllustrationTool;
+
+    private final MermaidDiagramTool mermaidDiagramTool;
+
+    private final LogoGeneratorTool logoGeneratorTool;
 
     public AsyncNodeAction<MessagesState<String>> asAction() {
         return node_async(this::collectImages);
@@ -79,6 +85,31 @@ public class ImageCollectorNode {
                             () -> undrawIllustrationTool.searchIllustrations(task.query()),
                             "插画",
                             task.query()
+                    ));
+                }
+            }
+        }
+        if (plan.getDiagramTasks() != null) {
+            for (ImageCollectionPlan.DiagramTask task : plan.getDiagramTasks()) {
+                if (task != null && StrUtil.isNotBlank(task.mermaidCode())) {
+                    futures.add(createSearchTask(
+                            () -> mermaidDiagramTool.generateMermaidDiagram(
+                                    task.mermaidCode(),
+                                    task.description()
+                            ),
+                            "架构图",
+                            task.description()
+                    ));
+                }
+            }
+        }
+        if (plan.getLogoTasks() != null) {
+            for (ImageCollectionPlan.LogoTask task : plan.getLogoTasks()) {
+                if (task != null && StrUtil.isNotBlank(task.description())) {
+                    futures.add(createSearchTask(
+                            () -> logoGeneratorTool.generateLogos(task.description()),
+                            "Logo",
+                            task.description()
                     ));
                 }
             }

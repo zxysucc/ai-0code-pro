@@ -33,7 +33,6 @@ public class SimpleGraphApp {
         // Here, the final state after execution is the item of interest.
 
         for (var item : compiledGraph.stream( Map.of( SimpleState.MESSAGES_KEY, "Let's, begin!" ) ) ) {
-
             System.out.println( item );
         }
 

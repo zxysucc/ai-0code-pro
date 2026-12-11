@@ -35,6 +35,14 @@ public class WorkflowContext implements Serializable {
 
     private List<ImageResource> imageList;
 
+    private List<ImageResource> contentImages;
+
+    private List<ImageResource> illustrations;
+
+    private List<ImageResource> diagrams;
+
+    private List<ImageResource> logos;
+
     private String enhancedPrompt;
 
     private Ai0CodeGenTypeEnum generationType;
