@@ -24,6 +24,8 @@ import com.zxy.aicodepro.model.entity.User;
 import com.zxy.aicodepro.model.enums.ChatHistoryMessageTypeEnum;
 import com.zxy.aicodepro.model.vo.AppVO;
 import com.zxy.aicodepro.model.vo.UserVO;
+import com.zxy.aicodepro.monitor.MonitorContext;
+import com.zxy.aicodepro.monitor.MonitorContextHolder;
 import com.zxy.aicodepro.service.*;
 import jakarta.annotation.Resource;
 import lombok.extern.slf4j.Slf4j;
@@ -168,15 +170,26 @@ public class AppServiceImpl extends ServiceImpl<AppMapper, App> implements AppSe
                 loginUser.getId()
         );
 
+        MonitorContextHolder.setContext(MonitorContext.builder()
+                .userId(loginUser.getId().toString())
+                .appId(appId.toString())
+                .build());
+
         StringBuilder aiResponseBuilder = new StringBuilder();
-        return ai0CodeGeneratorFacade.generatorAndSaveCodeStream(codeGenType, userMsg, appId)
-                .doOnNext(aiResponseBuilder::append)
-                .doOnComplete(() -> chatHistoryService.addChatMessage(
-                        appId,
-                        aiResponseBuilder.toString(),
-                        ChatHistoryMessageTypeEnum.AI.getValue(),
-                        loginUser.getId()
-                ));
+        try {
+            return ai0CodeGeneratorFacade.generatorAndSaveCodeStream(codeGenType, userMsg, appId)
+                    .doOnNext(aiResponseBuilder::append)
+                    .doOnComplete(() -> chatHistoryService.addChatMessage(
+                            appId,
+                            aiResponseBuilder.toString(),
+                            ChatHistoryMessageTypeEnum.AI.getValue(),
+                            loginUser.getId()
+                    ))
+                    .doFinally(signalType -> MonitorContextHolder.clearContext());
+        } catch (RuntimeException e) {
+            MonitorContextHolder.clearContext();
+            throw e;
+        }
     }
 
     @Override

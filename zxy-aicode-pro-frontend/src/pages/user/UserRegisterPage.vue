@@ -52,16 +52,14 @@ const formState = reactive<API.UserRegisterRequest>({
 
 /**
  * 验证确认密码
- * @param rule
+ * @param _rule
  * @param value
- * @param callback
  */
-const validateCheckPassword = (rule: unknown, value: string, callback: (error?: Error) => void) => {
+const validateCheckPassword = (_rule: unknown, value: string): Promise<void> => {
   if (value && value !== formState.userPassword) {
-    callback(new Error('两次输入密码不一致'))
-  } else {
-    callback()
+    return Promise.reject(new Error('两次输入密码不一致'))
   }
+  return Promise.resolve()
 }
 
 /**
